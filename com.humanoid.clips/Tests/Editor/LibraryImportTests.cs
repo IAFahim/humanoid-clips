@@ -55,6 +55,26 @@ namespace HumanoidClips.Tests
             Assert.That(wrong, Is.Empty);
         }
 
+        [TestCaseSource(nameof(Libraries))]
+        public void EveryClipKeepsItsRootMotionInThePose(string model)
+        {
+            var moved = new List<string>();
+            foreach (var clip in ((ModelImporter)AssetImporter.GetAtPath(PathOf(model))).clipAnimations)
+                if (!(clip.lockRootRotation && clip.keepOriginalOrientation && clip.lockRootHeightY && clip.keepOriginalPositionY && clip.lockRootPositionXZ && clip.keepOriginalPositionXZ))
+                    moved.Add(clip.name);
+            Assert.That(moved, Is.Empty);
+        }
+
+        [TestCaseSource(nameof(Libraries))]
+        public void NoClipMovesTheRoot(string model)
+        {
+            var moving = new List<string>();
+            foreach (var clip in ClipsIn(model))
+                if (clip.averageSpeed.sqrMagnitude > 1e-8f || Mathf.Abs(clip.averageAngularSpeed) > 1e-4f)
+                    moving.Add(clip.name + " " + clip.averageSpeed + " " + clip.averageAngularSpeed);
+            Assert.That(moving, Is.Empty);
+        }
+
         [Test]
         public void ClipNamesDropTheTakePrefix()
         {

@@ -34,8 +34,19 @@ namespace HumanoidClips.Editor
             {
                 clip.name = ClipName(clip.takeName);
                 clip.loopTime = Loops(clip.name);
+                KeepRootInPose(clip);
             }
             model.clipAnimations = clips;
+        }
+
+        public static void KeepRootInPose(ModelImporterClipAnimation clip)
+        {
+            clip.lockRootRotation = true;
+            clip.keepOriginalOrientation = true;
+            clip.lockRootHeightY = true;
+            clip.keepOriginalPositionY = true;
+            clip.lockRootPositionXZ = true;
+            clip.keepOriginalPositionXZ = true;
         }
     }
 }
