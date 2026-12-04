@@ -1,0 +1,19 @@
+{
+  "name": "com.humanoid.clips",
+  "version": "0.1.0",
+  "displayName": "Humanoid Clips",
+  "description": "A library of Humanoid animation clips that any Humanoid character can play: Quaternius' Universal Animation Library 1 and 2 (84 clips) with a male and a female mannequin. Imported as Humanoid, looping clips set to loop. CC0.",
+  "unity": "7000.0",
+  "keywords": [
+    "animation",
+    "humanoid",
+    "clips",
+    "mocap",
+    "cc0"
+  ],
+  "license": "CC0-1.0",
+  "author": {
+    "name": "Quaternius (clips and models), IAFahim (package)"
+  },
+  "dependencies": {}
+}
