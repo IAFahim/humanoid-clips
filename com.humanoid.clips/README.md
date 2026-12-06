@@ -19,4 +19,6 @@ Use
 
 Add the package, then drag any clip from a model onto your Humanoid character's controller, timeline or animation component. A Humanoid clip plays on any Humanoid avatar, so your own character does not need the mannequin's bones.
 
-The settings above are stored in the package's `.meta` files. `Editor/HumanoidClipsImport.cs` writes them only when a model has no import settings yet, so changes you make in the Inspector stay.
+The settings above are stored in the package's `.meta` files. `Editor/HumanoidClipsImport.cs` writes them only when a model has no import settings yet, so it never overwrites your changes.
+
+A package installed from a Git URL is read-only, so Unity does not keep Inspector changes to its models. To change import settings (for example **Loop Time** on a clip), copy the model into your `Assets` folder, or clone this repository and install `com.humanoid.clips` from disk (**Install package from disk**). Edits to a package installed from disk change the files in that clone, so every project using that clone sees them.
