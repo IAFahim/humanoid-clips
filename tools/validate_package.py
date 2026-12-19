@@ -219,6 +219,18 @@ def check_clip_count(root, manifest, clips_by_model, errors):
         for number in stated:
             if number != count:
                 errors.append(f"{where}: says {number} clips, the models hold {count} (not counting {POSE_CLIP})")
+    if os.path.exists(readme):
+        with open(readme, encoding="utf-8") as f:
+            rows = [line for line in f.read().splitlines() if line.startswith("| `Models/")]
+        for row in rows:
+            model = re.match(r"\| `Models/([^`]+)`", row).group(1)
+            if model not in clips_by_model:
+                errors.append(f"{readme}: table lists Models/{model}, which is not in the package")
+                continue
+            held = str(len([n for n in clips_by_model[model] if n != POSE_CLIP]))
+            for number in re.findall(r"\b(\d+) (?:more|clips)\b", row):
+                if number != held:
+                    errors.append(f"{readme}: row for {model} says {number} clips, it holds {held} (not counting {POSE_CLIP})")
 
 
 def validate(repo):
