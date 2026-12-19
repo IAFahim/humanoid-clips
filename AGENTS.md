@@ -8,6 +8,7 @@ Start here
    - No code comments. Zero warnings from this package's code.
    - One Unity process at a time.
 3. This package is developed and tested inside IAFahim/studio (`libs/humanoid-clips`): `./s t` runs `HumanoidClips.Tests`.
+4. Without Unity, run the static gate before every push (CI runs it too): `python3 tools/validate_package.py` (every file has a `.meta`, unique GUIDs, Editor-only asmdefs with no outside references, no code comments, every clip named after its take, `_Loop` clips and only those loop, root motion baked into the pose, clip counts in the docs match the models), then `python3 -m unittest discover -s tools`. It reads `.meta` files and never writes them.
 
 One job
 =======
