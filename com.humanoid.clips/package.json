@@ -12,6 +12,9 @@
     "cc0"
   ],
   "license": "CC0-1.0",
+  "documentationUrl": "https://github.com/IAFahim/humanoid-clips/blob/main/com.humanoid.clips/README.md",
+  "changelogUrl": "https://github.com/IAFahim/humanoid-clips/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/IAFahim/humanoid-clips/blob/main/com.humanoid.clips/LICENSE.md",
   "author": {
     "name": "Quaternius (clips and models), IAFahim (package)"
   },
