@@ -1,0 +1,20 @@
+name: Validate package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static package gate
+        run: python3 tools/validate_package.py
+      - name: Gate self-tests
+        run: python3 -m unittest discover -s tools -v
