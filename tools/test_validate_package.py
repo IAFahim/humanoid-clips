@@ -138,6 +138,14 @@ class ValidatePackageTests(unittest.TestCase):
         self.edit("README.md", "84 animation clips", "90 animation clips")
         self.assertFlags("says 90 clips, the models hold 84")
 
+    def test_a_wrong_per_model_clip_count_in_the_readme_is_flagged(self):
+        self.edit("README.md", "Male mannequin and 42 clips", "Male mannequin and 43 clips")
+        self.assertFlags("row for UAL1_Standard.fbx says 43 clips, it holds 42")
+
+    def test_a_readme_row_for_a_missing_model_is_flagged(self):
+        self.edit("README.md", "`Models/Mannequin_F.fbx`", "`Models/Mannequin_M.fbx`")
+        self.assertFlags("table lists Models/Mannequin_M.fbx, which is not in the package")
+
 
 if __name__ == "__main__":
     unittest.main()
