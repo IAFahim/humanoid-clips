@@ -10,6 +10,42 @@ namespace HumanoidClips.Tests
     public sealed class ClipCatalogTests
     {
         [Test]
+        public void StudioContextRequiresALibraryAndWritesTheSameWholeCatalog()
+        {
+            var previous = Selection.objects;
+            var directory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            var output = Path.Combine(directory, "humanoid-clips.json");
+            var manual = Path.Combine(directory, "manual.json");
+            Directory.CreateDirectory(directory);
+            try
+            {
+                Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(HumanoidClipsImport.ModelsFolder + "UAL1_Standard.fbx");
+                Assert.IsTrue(ClipCatalog.CanExport);
+                Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(HumanoidClipsImport.ModelsFolder + "Mannequin_F.fbx");
+                Assert.IsInstanceOf<GameObject>(Selection.activeObject);
+                Assert.IsFalse(ClipCatalog.CanExport);
+                Assert.Throws<System.InvalidOperationException>(() => ClipCatalog.Write(directory));
+                Assert.IsEmpty(Directory.GetFiles(directory));
+
+                Selection.activeObject = AssetDatabase.LoadAllAssetsAtPath(HumanoidClipsImport.ModelsFolder + "UAL2_Standard.fbx")
+                    .OfType<AnimationClip>().Single(clip => clip.name == "A_TPose");
+                Assert.IsTrue(ClipCatalog.CanExport);
+                ClipCatalog.Write(directory);
+                Assert.AreEqual(1, Directory.GetFiles(directory).Length);
+                ClipCatalog.Export(manual);
+                CollectionAssert.AreEqual(File.ReadAllBytes(manual), File.ReadAllBytes(output));
+                Assert.Throws<System.ArgumentException>(() => ClipCatalog.Write(directory));
+            }
+            finally
+            {
+                Selection.objects = previous;
+                File.Delete(output);
+                File.Delete(manual);
+                Directory.Delete(directory);
+            }
+        }
+
+        [Test]
         public void ExportMatchesBothImportedLibrariesAndReplacesDeterministically()
         {
             var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".json");

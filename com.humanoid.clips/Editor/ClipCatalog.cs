@@ -23,6 +23,31 @@ namespace HumanoidClips.Editor
         public int version = 1;
         public Entry[] clips;
 
+        const string FirstLibrary = "UAL1_Standard";
+        const string SecondLibrary = "UAL2_Standard";
+
+        public static bool CanExport
+        {
+            get
+            {
+                var selected = Selection.activeObject;
+                if (!(selected is GameObject || selected is AnimationClip))
+                    return false;
+                var path = AssetDatabase.GetAssetPath(selected);
+                return path == HumanoidClipsImport.ModelsFolder + FirstLibrary + ".fbx" ||
+                       path == HumanoidClipsImport.ModelsFolder + SecondLibrary + ".fbx";
+            }
+        }
+
+        public static void Write(string directory)
+        {
+            if (!CanExport)
+                throw new InvalidOperationException("Select UAL1_Standard, UAL2_Standard or a clip from either model.");
+            if (!Directory.Exists(directory) || Directory.EnumerateFileSystemEntries(directory).Any())
+                throw new ArgumentException("Choose an existing empty directory for the clip catalog.");
+            Export(Path.Combine(directory, "humanoid-clips.json"));
+        }
+
         [MenuItem("Tools/Humanoid Clips/Export Catalog...")]
         static void ChooseDestination()
         {
@@ -46,7 +71,7 @@ namespace HumanoidClips.Editor
 
             var catalog = new ClipCatalog
             {
-                clips = ReadLibrary("UAL1_Standard").Concat(ReadLibrary("UAL2_Standard")).ToArray()
+                clips = ReadLibrary(FirstLibrary).Concat(ReadLibrary(SecondLibrary)).ToArray()
             };
             var json = JsonUtility.ToJson(catalog, true);
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";

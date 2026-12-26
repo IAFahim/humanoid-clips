@@ -94,7 +94,18 @@ def check_asmdefs(root, errors):
             errors.append(f"{path}: assembly name must start with HumanoidClips.")
         if data.get("includePlatforms") != ["Editor"]:
             errors.append(f"{path}: must be Editor-only; the package has no runtime code")
+        studio_adapter = (
+            os.path.relpath(path, root).replace(os.sep, "/") == "Editor/Studio/HumanoidClips.Studio.Editor.asmdef"
+            and data.get("name") == "HumanoidClips.Studio.Editor"
+            and data.get("autoReferenced") is False
+            and data.get("defineConstraints") == ["STUDIO_AUTHORING"]
+            and data.get("versionDefines") == [
+                {"name": "com.iafahim.studio.editor", "expression": "0.1.0", "define": "STUDIO_AUTHORING"}
+            ]
+        )
         for reference in data.get("references", []):
+            if studio_adapter and reference == "Studio.Authoring.Editor":
+                continue
             if reference not in names and reference not in ALLOWED_REFERENCES:
                 errors.append(f"{path}: references {reference}, outside this package")
         if data.get("allowUnsafeCode"):
