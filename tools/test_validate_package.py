@@ -126,6 +126,13 @@ class ValidatePackageTests(unittest.TestCase):
             json.dump(data, f)
         self.assertFlags("references SA.Unity, outside this package")
 
+    def test_only_the_guarded_studio_adapter_can_reference_authoring(self):
+        errors = []
+        vp.check_asmdefs(self.root, errors)
+        self.assertEqual(errors, [])
+        self.edit("Editor/Studio/HumanoidClips.Studio.Editor.asmdef", '"STUDIO_AUTHORING"', '"OTHER"')
+        self.assertFlags("references Studio.Authoring.Editor, outside this package")
+
     def test_a_dependency_is_flagged(self):
         self.edit("package.json", '"dependencies": {}', '"dependencies": {"com.unity.timeline": "1.8.7"}')
         self.assertFlags("must depend on no other package")
