@@ -22,3 +22,10 @@ Add the package, then drag any clip from a model onto your Humanoid character's 
 The settings above are stored in the package's `.meta` files. `Editor/HumanoidClipsImport.cs` writes them only when a model has no import settings yet, so it never overwrites your changes.
 
 A package installed from a Git URL is read-only, so Unity does not keep Inspector changes to its models. To change import settings (for example **Loop Time** on a clip), copy the model into your `Assets` folder, or clone this repository and install `com.humanoid.clips` from disk (**Install package from disk**). Edits to a package installed from disk change the files in that clone, so every project using that clone sees them.
+
+Export a clip catalog
+---------------------
+
+In Unity choose **Tools > Humanoid Clips > Export Catalog...** and save a JSON file. Run it again after changing import settings. The UTF-8 file contains `version` (1) and `clips`, sorted by model and then name in ordinal order. Each entry gives the source Humanoid avatar's model stem (`model`), imported clip `name`, duration in `seconds`, sample rate in `framesPerSecond` and Boolean `loop`. Use the case-sensitive pair (`model`, `name`) to look up motion supplied by your application. Renaming a clip changes its key. Both libraries include `A_TPose`, giving 86 entries. The standalone mannequin has no animations. Models, avatars and animation curves stay separate.
+
+From the repository root with .NET 10, run `dotnet run --file tools/ResolveClip.cs -- catalog.json UAL1_Standard Idle_Loop` to print an entry. An unknown pair exits with code 1.
