@@ -110,15 +110,15 @@ class ValidatePackageTests(unittest.TestCase):
         self.assertFlags("animationType is 2, expected 3")
 
     def test_a_code_comment_is_flagged(self):
-        self.edit("Editor/HumanoidClipsImport.cs", "using System;", "using System; // why")
+        self.edit("HumanoidClips.Editor/HumanoidClipsImport.cs", "using System;", "using System; // why")
         self.assertFlags("HumanoidClipsImport.cs:1: code comment")
 
     def test_slashes_inside_strings_are_not_comments(self):
-        self.edit("Editor/HumanoidClipsImport.cs", '"_Loop"', '"//_Loop/*"')
+        self.edit("HumanoidClips.Editor/HumanoidClipsImport.cs", '"_Loop"', '"//_Loop/*"')
         self.assertEqual(self.errors(), [])
 
     def test_a_reference_to_another_library_is_flagged(self):
-        path = self.path("Editor", "HumanoidClips.Editor.asmdef")
+        path = self.path("HumanoidClips.Editor", "HumanoidClips.Editor.asmdef")
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         data["references"] = ["SA.Unity"]
@@ -130,7 +130,7 @@ class ValidatePackageTests(unittest.TestCase):
         errors = []
         vp.check_asmdefs(self.root, errors)
         self.assertEqual(errors, [])
-        self.edit("Editor/Studio/HumanoidClips.Studio.Editor.asmdef", '"STUDIO_AUTHORING"', '"OTHER"')
+        self.edit("HumanoidClips.Studio.Editor/HumanoidClips.Studio.Editor.asmdef", '"STUDIO_AUTHORING"', '"OTHER"')
         self.assertFlags("references Studio.Authoring.Editor, outside this package")
 
     def test_a_dependency_is_flagged(self):
