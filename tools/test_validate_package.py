@@ -105,6 +105,37 @@ class ValidatePackageTests(unittest.TestCase):
         self.edit("Models/UAL1_Standard.fbx.meta", "takeName: Armature|Roll\n", "takeName: Armature|Roll2\n")
         self.assertFlags("take Armature|Roll2 is not in the model")
 
+    def test_disabled_animation_import_on_either_library_is_flagged(self):
+        for model in ("UAL1_Standard.fbx", "UAL2_Standard.fbx"):
+            with self.subTest(model=model):
+                meta = f"Models/{model}.meta"
+                self.edit(meta, "importAnimation: 1", "importAnimation: 0")
+                try:
+                    errors = self.errors()
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn(f"{model}.meta: importAnimation is 0, expected 1", errors[0])
+                finally:
+                    self.edit(meta, "importAnimation: 0", "importAnimation: 1")
+
+    def test_missing_animation_import_on_each_library_is_flagged(self):
+        for model in ("UAL1_Standard.fbx", "UAL2_Standard.fbx"):
+            with self.subTest(model=model):
+                meta = f"Models/{model}.meta"
+                self.edit(meta, "importAnimation: 1", "importAnimationRemoved: 1")
+                try:
+                    errors = self.errors()
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn(f"{model}.meta: importAnimation is None, expected 1", errors[0])
+                finally:
+                    self.edit(meta, "importAnimationRemoved: 1", "importAnimation: 1")
+
+    def test_animation_import_may_be_disabled_on_the_nonanimated_mannequin(self):
+        self.edit("Models/Mannequin_F.fbx.meta", "importAnimation: 1", "importAnimation: 0")
+        errors, clips = vp.validate(self.repo)
+        self.assertEqual(errors, [])
+        self.assertEqual(clips["Mannequin_F.fbx"], [])
+        self.assertEqual(sum(len(v) for v in clips.values()), 86)
+
     def test_a_generic_rig_is_flagged(self):
         self.edit("Models/Mannequin_F.fbx.meta", "animationType: 3", "animationType: 2")
         self.assertFlags("animationType is 2, expected 3")
