@@ -182,6 +182,8 @@ def check_models(root, errors):
                 errors.append(f"{meta_path}: {key} is {meta_value(meta, key)}, expected {expected}")
         with open(path, "rb") as f:
             takes = {m.group(1).decode("ascii") for m in TAKE.finditer(f.read())}
+        if takes and meta_value(meta, "importAnimation") != "1":
+            errors.append(f"{meta_path}: importAnimation is {meta_value(meta, 'importAnimation')}, expected 1")
         clips = meta.split("    - serializedVersion: 16\n")[1:]
         meta_takes = set()
         names = []
