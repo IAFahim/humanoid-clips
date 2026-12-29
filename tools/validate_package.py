@@ -95,7 +95,7 @@ def check_asmdefs(root, errors):
         if data.get("includePlatforms") != ["Editor"]:
             errors.append(f"{path}: must be Editor-only; the package has no runtime code")
         studio_adapter = (
-            os.path.relpath(path, root).replace(os.sep, "/") == "Editor/Studio/HumanoidClips.Studio.Editor.asmdef"
+            os.path.relpath(path, root).replace(os.sep, "/") == "HumanoidClips.Studio.Editor/HumanoidClips.Studio.Editor.asmdef"
             and data.get("name") == "HumanoidClips.Studio.Editor"
             and data.get("autoReferenced") is False
             and data.get("defineConstraints") == ["STUDIO_AUTHORING"]
