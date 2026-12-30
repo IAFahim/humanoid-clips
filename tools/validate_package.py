@@ -165,6 +165,14 @@ def meta_value(block, key):
     return match.group(1).strip() if match else None
 
 
+def loop_time_matches(clip, loops):
+    values = re.findall(r"^[ \t]*loopTime:(.*)$", clip, re.M)
+    if not values:
+        return not loops
+    expected = "1" if loops else "0"
+    return len(values) == 1 and re.fullmatch(r"[ \t]+" + expected + r"[ \t]*", values[0]) is not None
+
+
 def check_models(root, errors):
     models = os.path.join(root, "Models")
     clips_by_model = {}
@@ -194,8 +202,7 @@ def check_models(root, errors):
             meta_takes.add(take)
             if take is None or take.split("|")[-1] != clip_name:
                 errors.append(f"{meta_path}: clip {clip_name} is not named after its take {take}")
-            loop_time = meta_value(clip, "loopTime")
-            if loop_time not in (None, "0", "1") or (loop_time == "1") != clip_name.endswith(LOOP_SUFFIX):
+            if not loop_time_matches(clip, clip_name.endswith(LOOP_SUFFIX)):
                 errors.append(f"{meta_path}: clip {clip_name} loopTime does not match its {LOOP_SUFFIX} suffix")
             for flag in ROOT_FLAGS:
                 if meta_value(clip, flag) != "1":

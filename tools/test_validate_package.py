@@ -99,13 +99,14 @@ class ValidatePackageTests(unittest.TestCase):
             text = f.read()
         start = text.index("name: Roll\n")
         line = "      loopTime: 0\n"
-        at = text.index(line, start)
-        for replacement in ("      loopTime: 2\n", "      loopTime: -1\n"):
+        at = text.index(line, start, text.index("    - serializedVersion:", start))
+        for value in (" 2", " -1", " 1", "", "\t2", " 0\n      loopTime: 2"):
+            replacement = f"      loopTime:{value}\n"
             with self.subTest(replacement=replacement):
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(text[:at] + replacement + text[at + len(line):])
                 try:
-                    self.assertFlags("clip Roll loopTime does not match")
+                    self.assertEqual(self.errors(), [f"{path}: clip Roll loopTime does not match its _Loop suffix"])
                 finally:
                     with open(path, "w", encoding="utf-8") as f:
                         f.write(text)
