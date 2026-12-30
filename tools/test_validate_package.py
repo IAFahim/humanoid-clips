@@ -93,6 +93,32 @@ class ValidatePackageTests(unittest.TestCase):
             f.write(text[:at] + "loopTime: 0" + text[at + len("loopTime: 1"):])
         self.assertFlags("clip Idle_Loop loopTime does not match")
 
+    def test_a_nonloop_clip_rejects_noncanonical_explicit_loop_time(self):
+        path = self.path("Models", "UAL1_Standard.fbx.meta")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        start = text.index("name: Roll\n")
+        line = "      loopTime: 0\n"
+        at = text.index(line, start, text.index("    - serializedVersion:", start))
+        for value in (" 2", " -1", " 1", "", "\t2", " 0\n      loopTime: 2"):
+            replacement = f"      loopTime:{value}\n"
+            with self.subTest(replacement=replacement):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text[:at] + replacement + text[at + len(line):])
+                try:
+                    self.assertEqual(self.errors(), [f"{path}: clip Roll loopTime does not match its _Loop suffix"])
+                finally:
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(text)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text[:at] + text[at + len(line):])
+        try:
+            self.assertEqual(self.errors(), [])
+        finally:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        self.assertEqual(self.errors(), [])
+
     def test_a_clip_with_root_motion_is_flagged(self):
         self.edit("Models/UAL2_Standard.fbx.meta", "keepOriginalPositionXZ: 1", "keepOriginalPositionXZ: 0")
         self.assertFlags("keepOriginalPositionXZ is not 1")
