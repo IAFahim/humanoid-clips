@@ -194,7 +194,8 @@ def check_models(root, errors):
             meta_takes.add(take)
             if take is None or take.split("|")[-1] != clip_name:
                 errors.append(f"{meta_path}: clip {clip_name} is not named after its take {take}")
-            if (meta_value(clip, "loopTime") == "1") != clip_name.endswith(LOOP_SUFFIX):
+            loop_time = meta_value(clip, "loopTime")
+            if loop_time not in (None, "0", "1") or (loop_time == "1") != clip_name.endswith(LOOP_SUFFIX):
                 errors.append(f"{meta_path}: clip {clip_name} loopTime does not match its {LOOP_SUFFIX} suffix")
             for flag in ROOT_FLAGS:
                 if meta_value(clip, flag) != "1":
