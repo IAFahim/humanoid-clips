@@ -1,8 +1,10 @@
+import io
 import json
 import os
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import validate_package as vp
 
@@ -182,6 +184,70 @@ class ValidatePackageTests(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f)
         self.assertFlags("references SA.Unity, outside this package")
+
+    def assembly_errors(self, overrides):
+        def read(path, **kwargs):
+            if path in overrides:
+                return io.StringIO(overrides[path])
+            return open(path, **kwargs)
+
+        errors = []
+        with patch.object(vp, "open", read, create=True):
+            vp.check_asmdefs(self.root, errors)
+        return errors
+
+    def test_a_local_editor_assembly_may_reference_another_by_guid(self):
+        assembly = self.path("HumanoidClips.Tests", "HumanoidClips.Tests.asmdef")
+        editor = self.path("HumanoidClips.Editor", "HumanoidClips.Editor.asmdef.meta")
+        with open(assembly, encoding="utf-8") as f:
+            data = json.load(f)
+        with open(editor, encoding="utf-8") as f:
+            meta = f.read()
+        reference = "GUID:" + vp.GUID.search(meta).group(1)
+
+        def set_references(references, overrides=None):
+            contents = json.dumps(dict(data, references=references))
+            return self.assembly_errors({assembly: contents, **(overrides or {})})
+
+        self.assertEqual(set_references(["HumanoidClips.Editor"]), [])
+        self.assertEqual(set_references([reference]), [])
+        errors = []
+        vp.check_meta_pairs(self.root, errors)
+        self.assertEqual(errors, [])
+        with open(self.path("README.md.meta"), encoding="utf-8") as f:
+            asset = "GUID:" + vp.GUID.search(f.read()).group(1)
+        for unknown in ("GUID:" + "f" * 32, reference[:-1], asset):
+            with self.subTest(reference=unknown):
+                self.assertEqual(set_references([unknown]), [f"{assembly}: references {unknown}, outside this package"])
+        self.assertEqual(set_references([reference, "UnityEditor.TestRunner"]),
+                         [f"{assembly}: references {reference}, outside this package"])
+
+        outside = f"{assembly}: references {reference}, outside this package"
+        self.assertEqual(set_references([reference], {assembly + ".meta": meta}), [outside])
+        with self.subTest(duplicate_field=True):
+            repeated = meta + vp.GUID.search(meta).group(0) + "\n"
+            self.assertIn(outside, set_references([reference], {editor: repeated}))
+        for invalid in (None, "", {reference: 1}, [None], [{}], [[]]):
+            with self.subTest(references=invalid):
+                self.assertEqual(set_references(invalid), [f"{assembly}: references must be a list of strings"])
+        self.assertEqual(set_references([reference]), [])
+
+    def test_local_assemblies_require_matching_root_folders(self):
+        folder = self.path("HumanoidClips.Tests")
+        assembly = os.path.join(folder, "HumanoidClips.Tests.asmdef")
+        with open(assembly, encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual(self.assembly_errors({assembly: "[]"}), [f"{assembly}: assembly definition must be a JSON object"])
+        layout = "assembly must be in a matching package root folder"
+        for name in ("HumanoidClips.Other", [], {}):
+            with self.subTest(name=name):
+                reason = layout if isinstance(name, str) else "assembly name must start with HumanoidClips."
+                errors = self.assembly_errors({assembly: json.dumps(dict(data, name=name))})
+                self.assertEqual(errors, [f"{assembly}: {reason}"])
+        parent = self.path("HumanoidClips.Editor")
+        shutil.move(folder, parent)
+        shutil.move(folder + ".meta", parent)
+        self.assertFlags(layout)
 
     def test_only_the_guarded_studio_adapter_can_reference_authoring(self):
         errors = []

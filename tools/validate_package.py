@@ -2,6 +2,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 
 PACKAGE = "com.humanoid.clips"
 GITHUB_WARN_BYTES = 50 * 1024 * 1024
@@ -77,23 +78,38 @@ def check_manifest(root, errors):
 def check_asmdefs(root, errors):
     names = set()
     asmdefs = []
+    local_guids = Counter()
     for folder, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if not hidden(d))
         for name in sorted(files):
             if name.endswith(".asmdef"):
                 path = os.path.join(folder, name)
                 data = load_json(path, errors)
-                if data is None:
+                if not isinstance(data, dict):
+                    errors.append(f"{path}: assembly definition must be a JSON object")
                     continue
                 asmdefs.append((path, data))
-                if data.get("name") in names:
-                    errors.append(f"{path}: duplicate assembly name {data.get('name')}")
-                names.add(data.get("name"))
+                assembly = data.get("name")
+                if not isinstance(assembly, str) or not assembly.startswith("HumanoidClips."):
+                    errors.append(f"{path}: assembly name must start with HumanoidClips.")
+                    continue
+                if assembly in names:
+                    errors.append(f"{path}: duplicate assembly name {assembly}")
+                if os.path.relpath(folder, root).split(os.sep) != [assembly]:
+                    errors.append(f"{path}: assembly must be in a matching package root folder")
+                    continue
+                if data.get("includePlatforms") != ["Editor"]:
+                    errors.append(f"{path}: must be Editor-only; the package has no runtime code")
+                    continue
+                names.add(assembly)
+                if os.path.isfile(path + ".meta"):
+                    with open(path + ".meta", encoding="utf-8") as f:
+                        fields = [line for line in f if line.startswith("guid:")]
+                    if len(fields) > 1:
+                        errors.append(f"{path}.meta: multiple guid fields")
+                    elif fields and (match := GUID.match(fields[0])):
+                        local_guids["GUID:" + match.group(1)] += 1
     for path, data in asmdefs:
-        if not str(data.get("name", "")).startswith("HumanoidClips."):
-            errors.append(f"{path}: assembly name must start with HumanoidClips.")
-        if data.get("includePlatforms") != ["Editor"]:
-            errors.append(f"{path}: must be Editor-only; the package has no runtime code")
         studio_adapter = (
             os.path.relpath(path, root).replace(os.sep, "/") == "HumanoidClips.Studio.Editor/HumanoidClips.Studio.Editor.asmdef"
             and data.get("name") == "HumanoidClips.Studio.Editor"
@@ -103,8 +119,15 @@ def check_asmdefs(root, errors):
                 {"name": "com.iafahim.studio.editor", "expression": "0.1.0", "define": "STUDIO_AUTHORING"}
             ]
         )
-        for reference in data.get("references", []):
+        references = data.get("references", [])
+        if not isinstance(references, list) or not all(isinstance(ref, str) for ref in references):
+            errors.append(f"{path}: references must be a list of strings")
+            references = []
+        guid_only = all(ref.startswith("GUID:") for ref in references)
+        for reference in references:
             if studio_adapter and reference == "Studio.Authoring.Editor":
+                continue
+            if guid_only and local_guids[reference] == 1:
                 continue
             if reference not in names and reference not in ALLOWED_REFERENCES:
                 errors.append(f"{path}: references {reference}, outside this package")
