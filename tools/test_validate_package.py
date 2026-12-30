@@ -183,6 +183,49 @@ class ValidatePackageTests(unittest.TestCase):
             json.dump(data, f)
         self.assertFlags("references SA.Unity, outside this package")
 
+    def test_a_local_editor_assembly_may_reference_another_by_guid(self):
+        name = "HumanoidClips.Extension.Editor"
+        folder = self.path(name)
+        os.mkdir(folder)
+        with open(folder + ".meta", "w", encoding="utf-8") as f:
+            f.write("fileFormatVersion: 2\nguid: 11111111111111111111111111111111\nfolderAsset: yes\n")
+        assembly = self.path(name, name + ".asmdef")
+        with open(assembly + ".meta", "w", encoding="utf-8") as f:
+            f.write("fileFormatVersion: 2\nguid: 22222222222222222222222222222222\nAssemblyDefinitionImporter:\n  externalObjects: {}\n")
+        editor = self.path("HumanoidClips.Editor", "HumanoidClips.Editor.asmdef.meta")
+        with open(editor, encoding="utf-8") as f:
+            guid = vp.GUID.search(f.read()).group(1)
+        reference = "GUID:" + guid
+
+        def set_references(references):
+            with open(assembly, "w", encoding="utf-8") as f:
+                json.dump({"name": name, "includePlatforms": ["Editor"], "references": references}, f)
+            errors = []
+            vp.check_asmdefs(self.root, errors)
+            return errors
+
+        self.assertEqual(set_references(["HumanoidClips.Editor"]), [])
+        self.assertEqual(set_references([reference]), [])
+        errors = []
+        vp.check_meta_pairs(folder, errors)
+        self.assertEqual(errors, [])
+        unknown = "GUID:" + "f" * 32
+        self.assertEqual(set_references([unknown]), [f"{assembly}: references {unknown}, outside this package"])
+        self.assertEqual(set_references([reference, "UnityEditor.TestRunner"]),
+                         [f"{assembly}: references {reference}, outside this package"])
+
+        other = self.path("HumanoidClips.Tests", "HumanoidClips.Tests.asmdef.meta")
+        with open(other, encoding="utf-8") as f:
+            original = f.read()
+        with open(other, "w", encoding="utf-8") as f:
+            f.write(vp.GUID.sub("guid: " + guid, original))
+        try:
+            self.assertEqual(set_references([reference]), [f"{assembly}: references {reference}, outside this package"])
+        finally:
+            with open(other, "w", encoding="utf-8") as f:
+                f.write(original)
+        self.assertEqual(set_references([reference]), [])
+
     def test_only_the_guarded_studio_adapter_can_reference_authoring(self):
         errors = []
         vp.check_asmdefs(self.root, errors)

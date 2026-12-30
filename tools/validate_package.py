@@ -77,6 +77,7 @@ def check_manifest(root, errors):
 def check_asmdefs(root, errors):
     names = set()
     asmdefs = []
+    local_guids = {}
     for folder, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if not hidden(d))
         for name in sorted(files):
@@ -86,6 +87,11 @@ def check_asmdefs(root, errors):
                 if data is None:
                     continue
                 asmdefs.append((path, data))
+                if os.path.isfile(path + ".meta"):
+                    with open(path + ".meta", encoding="utf-8") as f:
+                        match = GUID.search(f.read())
+                    if match:
+                        local_guids.setdefault("GUID:" + match.group(1), []).append(data.get("name"))
                 if data.get("name") in names:
                     errors.append(f"{path}: duplicate assembly name {data.get('name')}")
                 names.add(data.get("name"))
@@ -103,8 +109,13 @@ def check_asmdefs(root, errors):
                 {"name": "com.iafahim.studio.editor", "expression": "0.1.0", "define": "STUDIO_AUTHORING"}
             ]
         )
-        for reference in data.get("references", []):
+        references = data.get("references", [])
+        guid_only = all(isinstance(reference, str) and reference.startswith("GUID:") for reference in references)
+        for reference in references:
             if studio_adapter and reference == "Studio.Authoring.Editor":
+                continue
+            local = local_guids.get(reference, [])
+            if guid_only and len(local) == 1 and local[0] in names:
                 continue
             if reference not in names and reference not in ALLOWED_REFERENCES:
                 errors.append(f"{path}: references {reference}, outside this package")
